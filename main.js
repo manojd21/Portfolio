@@ -1,349 +1,121 @@
-/* ============================================
-   MANOJ DHIMAN — PORTFOLIO SCRIPTS
-   Rich motion, mobile-safe
-   ============================================ */
-
-const isTouch = window.matchMedia('(hover: none), (pointer: coarse)').matches;
-const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const isMobileWidth = () => window.innerWidth <= 900;
-
-
-
-/* ---------------------------------------------
-   NAVBAR SCROLL + HIDE ON SCROLL DOWN
---------------------------------------------- */
-const navbar = document.querySelector('.navbar');
-const hamburger = document.querySelector('.nav-hamburger');
-const mobileMenu = document.querySelector('.mobile-menu');
-let lastScrollY = window.scrollY;
-
-window.addEventListener('scroll', () => {
-  const y = window.scrollY;
-  if (navbar) {
-    navbar.classList.toggle('scrolled', y > 50);
-    if (!mobileMenu?.classList.contains('open')) {
-      if (y > lastScrollY && y > 200) {
-        navbar.classList.add('nav-hidden');
-      } else {
-        navbar.classList.remove('nav-hidden');
-      }
-    }
-  }
-  lastScrollY = y;
-}, { passive: true });
-
-if (hamburger && mobileMenu) {
-  hamburger.addEventListener('click', () => {
-    hamburger.classList.toggle('open');
-    mobileMenu.classList.toggle('open');
-    document.body.style.overflow = mobileMenu.classList.contains('open') ? 'hidden' : '';
+(()=>{
+const $=(s,c=document)=>c.querySelector(s),$$=(s,c=document)=>[...c.querySelectorAll(s)];
+const rm=matchMedia('(prefers-reduced-motion:reduce)').matches,fine=matchMedia('(hover:hover) and (pointer:fine)').matches;
+/* smooth scroll (Lenis if it loaded, native smooth otherwise) */
+if(window.Lenis&&!rm){const l=new Lenis({lerp:.09,smoothWheel:true});document.documentElement.classList.add('lenis');
+(function r(t){l.raf(t);requestAnimationFrame(r)})(0);
+$$('a[href^="#"]').forEach(a=>a.onclick=e=>{const t=$(a.getAttribute('href'));if(t){e.preventDefault();l.scrollTo(t)}})}
+/* split text into masked words */
+const split=(n,cls='')=>{[...n.childNodes].forEach(c=>{
+if(c.nodeType===3){const f=document.createDocumentFragment();c.textContent.split(/(\s+)/).forEach(w=>{if(!w)return;
+if(/^\s+$/.test(w)){f.append(' ');return}const s=document.createElement('span');s.className='w';const i=document.createElement('i');i.textContent=w;i.className=cls;i.style.setProperty('--i',split.n++);s.append(i);f.append(s)});c.replaceWith(f)}
+else if(c.nodeType===1&&c.tagName!=='BR')split(c,(cls+' '+c.className).trim())})};
+$$('.sp').forEach(e=>{split.n=0;split(e)});$$('.sp span.grad').forEach(e=>e.classList.remove('grad'));
+/* preloader */
+const pre=$('.pre'),go=()=>{pre&&pre.classList.add('done');setTimeout(()=>$$('.sp[data-now]').forEach(e=>e.classList.add('in')),500)};
+addEventListener('load',()=>setTimeout(go,rm?0:900));setTimeout(go,3500);
+addEventListener('pageshow',e=>e.persisted&&$('.curtain').classList.remove('on'));
+/* page transitions */
+$$('a[href]').forEach(a=>{const h=a.getAttribute('href');if(!h||h[0]==='#'||/^(mailto|tel|http)/.test(h)||a.target)return;
+a.addEventListener('click',e=>{if(e.metaKey||e.ctrlKey)return;e.preventDefault();$('.curtain').classList.add('on');setTimeout(()=>location.href=h,520)})});
+/* header, progress, parallax, timeline */
+const hd=$('.hdr'),pg=$('.prog'),ps=$$('[data-p]'),tl=$('.tl');let ly=0;
+const onS=()=>{const y=scrollY,h=document.documentElement.scrollHeight-innerHeight;pg.style.transform=`scaleX(${h>0?y/h:0})`;
+hd.classList.toggle('sc',y>40);if(!$('.mn.open'))hd.classList.toggle('hide',y>ly&&y>300);ly=y;
+if(!rm)ps.forEach(p=>{const r=p.parentElement.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight)p.style.transform=`translateY(${(r.top+r.height/2-innerHeight/2)*-.08}px) scale(1.12)`});
+if(tl){const r=tl.getBoundingClientRect();$('.fill',tl).style.height=Math.max(0,Math.min(r.height,innerHeight*.6-r.top))+'px'}};
+addEventListener('scroll',onS,{passive:true});onS();
+/* menu */
+const bg=$('.bg'),mn=$('.mn'),set=o=>{mn.classList.toggle('open',o);bg.classList.toggle('open',o);bg.setAttribute('aria-expanded',o);hd.classList.toggle('sc',o||scrollY>40)};
+bg.onclick=()=>set(!mn.classList.contains('open'));$$('a',mn).forEach((a,i)=>{a.style.setProperty('--i',i);a.addEventListener('click',()=>set(false))});
+addEventListener('resize',()=>innerWidth>991&&set(false));addEventListener('keydown',e=>{if(e.key==='Escape'){set(false);lb.classList.remove('on')}});
+/* reveal on scroll */
+$$('.g3,.g4,.tp,.soc').forEach(g=>$$(':scope>.rv',g).forEach((c,i)=>c.style.setProperty('--d',i*.1+'s')));
+const cnt=el=>{const t=+el.dataset.n;if(rm){el.textContent=t;return}const s=performance.now();(function f(n){const p=Math.min((n-s)/1800,1);el.textContent=Math.round(t*(1-Math.pow(1-p,3)));p<1&&requestAnimationFrame(f)})(s)};
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const t=e.target;t.classList.add('in');t.dataset.n&&cnt(t);t.classList.contains('sk')&&t.classList.add('go');io.unobserve(t)}),{threshold:.15});
+$$('.rv,.sp:not([data-now]),[data-n],.sk').forEach(e=>io.observe(e));
+/* tabs */
+$$('.tabs button').forEach(b=>b.onclick=()=>{$$('.tabs button').forEach(x=>x.classList.toggle('on',x===b));$$('.sk>div,.pg>.card').forEach(d=>d.hidden=b.dataset.c!=='all'&&d.dataset.c!==b.dataset.c)});
+/* lightbox */
+const lb=$('.lb');$$('.gx figure').forEach(f=>f.onclick=()=>{$('img',lb).src=$('img',f).src;lb.classList.add('on')});lb.onclick=()=>lb.classList.remove('on');
+/* pointer effects */
+if(fine&&!rm){const c=$('.cur'),c2=$('.cur2');let x=0,y=0,x2=0,y2=0;addEventListener('mousemove',e=>{x=e.clientX;y=e.clientY},{passive:true});
+(function l(){x2+=(x-x2)*.14;y2+=(y-y2)*.14;c.style.transform=`translate(${x-6}px,${y-6}px)`;c2.style.transform=`translate(${x2-22}px,${y2-22}px)`;requestAnimationFrame(l)})();
+$$('a,button,summary,.card,figure').forEach(e=>{e.addEventListener('mouseenter',()=>c2.classList.add('h'));e.addEventListener('mouseleave',()=>c2.classList.remove('h'))});
+$$('.card,.pic').forEach(c=>{c.onmousemove=e=>{const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;c.style.transform=`perspective(1000px) rotateY(${x*8}deg) rotateX(${-y*8}deg) translateY(-8px)`};c.onmouseleave=()=>c.style.transform=''});
+$$('.btn').forEach(b=>{b.onmousemove=e=>{const r=b.getBoundingClientRect();b.style.transform=`translate(${(e.clientX-r.left-r.width/2)*.22}px,${(e.clientY-r.top-r.height/2)*.32}px)`};b.onmouseleave=()=>b.style.transform=''})}
+/* Contact form - Formspree AJAX (GitHub Pages compatible) */
+const cf=$('#cf');
+if(cf){
+  const wa=$('#wa'),ok=$('.ok'),btn=cf.querySelector('[type="submit"]');
+  const field=n=>cf.elements.namedItem(n);
+  const val=()=>({
+    n:field('name').value.trim(),
+    e:field('email').value.trim(),
+    m:field('msg').value.trim(),
+    t:field('type').value,
+    tm:field('time').value
   });
-  mobileMenu.querySelectorAll('a').forEach((a, i) => {
-    a.style.transitionDelay = `${i * 0.06}s`;
-    a.addEventListener('click', () => {
-      hamburger.classList.remove('open');
-      mobileMenu.classList.remove('open');
-      document.body.style.overflow = '';
-    });
+  const msg=o=>`Hi Manoj, I'm ${o.n||'…'}. I need help with: ${o.t}. Timeline: ${o.tm}.\n\n${o.m}${o.e?'\n\nReply to: '+o.e:''}`;
+  cf.addEventListener('input',()=>{
+    const o=val();
+    if(wa)wa.href='https://wa.me/917056402946?text='+encodeURIComponent(msg(o));
+    $$('.fld',cf).forEach(f=>f.classList.remove('bad'));
   });
-}
-
-/* ---------------------------------------------
-   ACTIVE NAV LINK
---------------------------------------------- */
-(function setActiveNav() {
-  const page = window.location.pathname.split('/').pop() || 'index.html';
-  document.querySelectorAll('.nav-links a, .mobile-menu a').forEach(a => {
-    const href = a.getAttribute('href');
-    if (href === page || (page === '' && href === 'index.html')) {
-      a.classList.add('active');
-    }
-  });
-})();
-
-/* ---------------------------------------------
-   SCROLL REVEAL (fade/slide + scale variants)
---------------------------------------------- */
-function initReveal() {
-  const els = document.querySelectorAll('[data-reveal]');
-  if (!els.length) return;
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach(e => {
-      if (e.isIntersecting) {
-        e.target.classList.add('revealed');
-        observer.unobserve(e.target);
-      }
-    });
-  }, { threshold: 0.1, rootMargin: '0px 0px -8% 0px' });
-  els.forEach(el => observer.observe(el));
-}
-initReveal();
-
-/* ---------------------------------------------
-   PROGRESS BAR (top of page, scroll progress)
---------------------------------------------- */
-(function initProgressBar() {
-  const bar = document.createElement('div');
-  bar.className = 'scroll-progress';
-  document.body.appendChild(bar);
-  window.addEventListener('scroll', () => {
-    const h = document.documentElement;
-    const scrolled = (h.scrollTop) / (h.scrollHeight - h.clientHeight) * 100;
-    bar.style.width = scrolled + '%';
-  }, { passive: true });
-})();
-
-/* ---------------------------------------------
-   SKILL BARS
---------------------------------------------- */
-function initSkillBars() {
-  const bars = document.querySelectorAll('.skill-bar-fill');
-  if (!bars.length) return;
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach(e => {
-      if (e.isIntersecting) {
-        const fill = e.target;
-        const level = fill.dataset.level || '80';
-        setTimeout(() => { fill.style.width = level + '%'; }, 150);
-        observer.unobserve(fill);
-      }
-    });
-  }, { threshold: 0.25 });
-  bars.forEach(b => observer.observe(b));
-}
-initSkillBars();
-
-/* ---------------------------------------------
-   SKILLS TABS (with re-trigger animation)
---------------------------------------------- */
-const skillTabs = document.querySelectorAll('.skills-tab');
-const skillCards = document.querySelectorAll('.skill-card');
-
-skillTabs.forEach(tab => {
-  tab.addEventListener('click', () => {
-    skillTabs.forEach(t => t.classList.remove('active'));
-    tab.classList.add('active');
-    const cat = tab.dataset.cat;
-    let visibleIndex = 0;
-    skillCards.forEach(card => {
-      const match = cat === 'all' || card.dataset.cat === cat;
-      if (match) {
-        card.style.display = 'flex';
-        card.style.animation = 'none';
-        card.offsetHeight; /* reflow */
-        card.style.animation = `cardPop 0.45s cubic-bezier(0.34,1.56,0.64,1) both`;
-        card.style.animationDelay = `${visibleIndex * 0.04}s`;
-        visibleIndex++;
-        const fill = card.querySelector('.skill-bar-fill');
-        if (fill) {
-          fill.style.width = '0%';
-          setTimeout(() => { fill.style.width = (fill.dataset.level || '80') + '%'; }, 150 + visibleIndex * 30);
-        }
-      } else {
-        card.style.display = 'none';
-      }
-    });
-  });
-});
-
-/* ---------------------------------------------
-   CONTACT FORM
---------------------------------------------- */
-const form = document.querySelector('.contact-form');
-if (form) {
-  form.addEventListener('submit', (e) => {
+  cf.addEventListener('submit',async e=>{
     e.preventDefault();
-    const btn = form.querySelector('button[type="submit"]');
-    const orig = btn.textContent;
-    btn.textContent = '✓ Message Sent!';
-    btn.style.background = '#16A34A';
-    btn.style.transform = 'scale(0.97)';
-    setTimeout(() => { btn.style.transform = ''; }, 150);
-    setTimeout(() => {
-      btn.textContent = orig;
-      btn.style.background = '';
-      form.reset();
-    }, 2800);
-  });
-}
-
-/* ---------------------------------------------
-   HERO PARALLAX ORBS (desktop only — disabled on touch/mobile)
---------------------------------------------- */
-if (!isTouch && !prefersReducedMotion) {
-  let rafId = null;
-  window.addEventListener('mousemove', (e) => {
-    if (isMobileWidth()) return;
-    if (rafId) return;
-    rafId = requestAnimationFrame(() => {
-      const orbs = document.querySelectorAll('.orb');
-      const x = (e.clientX / window.innerWidth - 0.5) * 30;
-      const y = (e.clientY / window.innerHeight - 0.5) * 30;
-      orbs.forEach((orb, i) => {
-        const factor = i === 0 ? 1 : -0.7;
-        orb.style.transform = `translate(${x * factor}px, ${y * factor}px)`;
+    const o=val();
+    const checks=[
+      [field('name'),!!o.n],
+      [field('email'),/^\S+@\S+\.\S+$/.test(o.e)],
+      [field('msg'),!!o.m]
+    ];
+    let invalid=false;
+    checks.forEach(([input,valid])=>{
+      const wrapper=input.closest('.fld');
+      if(wrapper)wrapper.classList.toggle('bad',!valid);
+      if(!valid)invalid=true;
+    });
+    if(invalid){
+      const first=checks.find(([,valid])=>!valid);
+      if(first)first[0].focus();
+      return;
+    }
+    btn.disabled=true;
+    btn.textContent='Sending…';
+    try{
+      const response=await fetch(cf.action,{
+        method:'POST',
+        body:new FormData(cf),
+        headers:{'Accept':'application/json'}
       });
-      rafId = null;
-    });
-  });
-}
-
-/* ---------------------------------------------
-   MAGNETIC BUTTONS (desktop only)
---------------------------------------------- */
-if (!isTouch && !prefersReducedMotion) {
-  document.querySelectorAll('.btn-primary, .btn-secondary, .nav-cta').forEach(btn => {
-    btn.addEventListener('mousemove', (e) => {
-      const r = btn.getBoundingClientRect();
-      const x = e.clientX - r.left - r.width / 2;
-      const y = e.clientY - r.top - r.height / 2;
-      btn.style.transform = `translate(${x * 0.18}px, ${y * 0.35}px)`;
-    });
-    btn.addEventListener('mouseleave', () => { btn.style.transform = ''; });
-  });
-}
-
-/* ---------------------------------------------
-   TILT EFFECT ON CARDS (desktop only, subtle)
---------------------------------------------- */
-if (!isTouch && !prefersReducedMotion) {
-  document.querySelectorAll('.hero-card, .skill-card, .project-card, .highlight-card, .graphic-card').forEach(card => {
-    card.addEventListener('mousemove', (e) => {
-      const r = card.getBoundingClientRect();
-      const x = (e.clientX - r.left) / r.width - 0.5;
-      const y = (e.clientY - r.top) / r.height - 0.5;
-      card.style.transform = `perspective(800px) rotateX(${y * -3}deg) rotateY(${x * 3}deg) translateY(-2px)`;
-    });
-    card.addEventListener('mouseleave', () => { card.style.transform = ''; });
-  });
-}
-
-/* ---------------------------------------------
-   COUNTER ANIMATION
---------------------------------------------- */
-function animateCounter(el, target, duration = 1400) {
-  let start = 0;
-  const startTime = performance.now();
-  function tick(now) {
-    const progress = Math.min((now - startTime) / duration, 1);
-    const eased = 1 - Math.pow(1 - progress, 3);
-    el.textContent = Math.floor(eased * target);
-    if (progress < 1) requestAnimationFrame(tick);
-    else el.textContent = target;
-  }
-  requestAnimationFrame(tick);
-}
-
-const counters = document.querySelectorAll('[data-count]');
-if (counters.length) {
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach(e => {
-      if (e.isIntersecting) {
-        animateCounter(e.target, parseInt(e.target.dataset.count));
-        observer.unobserve(e.target);
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok||result.success===false)throw new Error(result.message||'Submission failed');
+      cf.hidden=true;
+      ok.hidden=false;
+    }catch(error){
+      let note=$('#form-error');
+      if(!note){
+        note=document.createElement('p');
+        note.id='form-error';
+        note.setAttribute('role','alert');
+        note.style.cssText='color:#ff9b9b;margin-top:1rem';
+        cf.append(note);
       }
-    });
-  }, { threshold: 0.5 });
-  counters.forEach(c => observer.observe(c));
-}
-
-/* ---------------------------------------------
-   MARQUEE PAUSE ON HOVER (desktop only)
---------------------------------------------- */
-if (!isTouch) {
-  document.querySelectorAll('.marquee-track').forEach(track => {
-    track.addEventListener('mouseenter', () => { track.style.animationPlayState = 'paused'; });
-    track.addEventListener('mouseleave', () => { track.style.animationPlayState = 'running'; });
+      note.textContent='Your message could not be sent. Please try again or use the WhatsApp button.';
+      btn.disabled=false;
+      btn.innerHTML='Send Message <i>→</i>';
+    }
   });
+  const again=$('#again');
+  if(again)again.onclick=()=>{
+    cf.reset();
+    cf.hidden=false;
+    ok.hidden=true;
+    btn.disabled=false;
+    btn.innerHTML='Send Message <i>→</i>';
+    const note=$('#form-error');
+    if(note)note.remove();
+  };
 }
-
-/* ---------------------------------------------
-   STAGGER CHILDREN AUTO-TAGGING
-   Adds incremental delay to groups of cards that
-   don't already have explicit data-reveal-delay
---------------------------------------------- */
-(function autoStagger() {
-  document.querySelectorAll('.skills-grid, .projects-grid, .tech-pills-row, .about-highlights, .graphics-grid').forEach(group => {
-    const children = Array.from(group.children).filter(c => c.hasAttribute('data-reveal'));
-    children.forEach((child, i) => {
-      if (!child.hasAttribute('data-reveal-delay')) {
-        child.style.transitionDelay = `${Math.min(i * 0.06, 0.4)}s`;
-      }
-    });
-  });
 })();
-
-/* ---------------------------------------------
-   PAGE LOAD FADE-IN
---------------------------------------------- */
-window.addEventListener('DOMContentLoaded', () => {
-  document.body.classList.add('page-loaded');
-});
-
-/* ---------------------------------------------
-   GRAPHICS PAGE — LIGHTBOX
---------------------------------------------- */
-const graphicCards = document.querySelectorAll('.graphic-card');
-if (graphicCards.length) {
-  const lightbox = document.getElementById('lightbox');
-  const lightboxImg = document.getElementById('lightboxImg');
-  const lightboxTitle = document.getElementById('lightboxTitle');
-  const lightboxCat = document.getElementById('lightboxCat');
-  const lightboxCounter = document.getElementById('lightboxCounter');
-  const lightboxClose = document.getElementById('lightboxClose');
-  const lightboxPrev = document.getElementById('lightboxPrev');
-  const lightboxNext = document.getElementById('lightboxNext');
-
-  const galleryItems = Array.from(graphicCards);
-  let currentIndex = 0;
-
-  function updateLightbox() {
-    const img = galleryItems[currentIndex].querySelector('img');
-    lightboxImg.src = img.src;
-    lightboxImg.alt = img.alt || '';
-    lightboxTitle.textContent = img.dataset.title || '';
-    lightboxCat.textContent = img.dataset.category || '';
-    lightboxCounter.textContent = `${currentIndex + 1} / ${galleryItems.length}`;
-  }
-
-  function openLightbox(index) {
-    currentIndex = index;
-    updateLightbox();
-    lightbox.classList.add('open');
-    document.body.style.overflow = 'hidden';
-  }
-
-  function closeLightbox() {
-    lightbox.classList.remove('open');
-    document.body.style.overflow = '';
-  }
-
-  function showPrev() {
-    currentIndex = (currentIndex - 1 + galleryItems.length) % galleryItems.length;
-    updateLightbox();
-  }
-
-  function showNext() {
-    currentIndex = (currentIndex + 1) % galleryItems.length;
-    updateLightbox();
-  }
-
-  galleryItems.forEach((card, i) => {
-    card.addEventListener('click', () => openLightbox(i));
-  });
-
-  lightboxClose.addEventListener('click', closeLightbox);
-  lightboxPrev.addEventListener('click', showPrev);
-  lightboxNext.addEventListener('click', showNext);
-
-  lightbox.addEventListener('click', (e) => {
-    if (e.target === lightbox) closeLightbox();
-  });
-
-  document.addEventListener('keydown', (e) => {
-    if (!lightbox.classList.contains('open')) return;
-    if (e.key === 'Escape') closeLightbox();
-    if (e.key === 'ArrowLeft') showPrev();
-    if (e.key === 'ArrowRight') showNext();
-  });
-}
