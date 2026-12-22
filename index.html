@@ -516,10 +516,12 @@ footer{padding:0 0 calc(44px + max(env(safe-area-inset-bottom,0px),var(--bottom-
             <input type="tel" id="fPhone" placeholder="Phone" autocomplete="tel">
           </div>
           <textarea id="fMsg" placeholder="Message — tell me about your project" required></textarea>
+          <input type="text" id="fWebsite" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
           <div class="form-btns">
             <button type="submit" class="btn solid">Send via WhatsApp <span class="arr">↗</span></button>
             <button type="button" class="btn" id="mailBtn">Send via E-mail <span class="arr">↗</span></button>
           </div>
+          <p id="formStatus" role="status" aria-live="polite" style="min-height:1.4em;margin:4px 0 0"></p>
         </form>
         <div class="guarantee reveal d1">
           <span class="shield" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 2.6v5.2c0 4.6-3 8.4-7 10.2-4-1.8-7-5.6-7-10.2V5.6L12 3z"/><path d="M9 11.8l2.1 2.1L15.4 9.6"/></svg></span>
@@ -700,11 +702,28 @@ footer{padding:0 0 calc(44px + max(env(safe-area-inset-bottom,0px),var(--bottom-
     var f=formText(); if(!f.n||!f.m)return;
     window.open('https://wa.me/917056402946?text='+encodeURIComponent(f.body),'_blank');
   });
+  /* Lead email endpoint: paste Manoj's Apps Script Web app URL here */
+  var LEAD_ENDPOINT='https://script.google.com/macros/s/AKfycbxdJL8vftWKK7SlBTI0Ys0V5MOb_1-2z60ro01kVxHtdNQdUxofWWlED7ZweH0sKQGo2w/exec';
   document.getElementById('mailBtn').addEventListener('click',function(){
-    var f=formText();
+    var f=formText(), btn=this, status=document.getElementById('formStatus');
     if(!f.n||!f.m){document.getElementById('contactForm').reportValidity();return;}
-    window.location.href='mailto:manojd2222@gmail.com?subject='+
-      encodeURIComponent('Project enquiry from '+f.n)+'&body='+encodeURIComponent(f.body);
+    if(!f.e){status.textContent='Please add your e-mail so Manoj can reply to you.';document.getElementById('fEmail').focus();return;}
+    if(LEAD_ENDPOINT.indexOf('http')!==0){
+      window.location.href='mailto:manojd2222@gmail.com?subject='+
+        encodeURIComponent('Project enquiry from '+f.n)+'&body='+encodeURIComponent(f.body);
+      return;
+    }
+    btn.disabled=true; status.textContent='Sending…';
+    fetch(LEAD_ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify({name:f.n,email:f.e,phone:f.p,message:f.m,
+        website:document.getElementById('fWebsite').value})})
+      .then(function(r){return r.json();})
+      .then(function(d){
+        if(d&&d.ok){status.textContent='Sent — Manoj will reply within 24 hours, Mon–Sat.';document.getElementById('contactForm').reset();}
+        else{status.textContent='Could not send just now — please use WhatsApp instead.';}
+      })
+      .catch(function(){status.textContent='Could not send just now — please use WhatsApp instead.';})
+      .finally(function(){btn.disabled=false;});
   });
 
   document.getElementById('toTop').addEventListener('click',function(){
